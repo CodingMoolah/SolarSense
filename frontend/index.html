@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolarSense</title>
+<link rel="preload" href="/static/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="inner head">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" class="logo"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M4.2 19.8 7 17M17 7l2.8-2.8"/></svg>
+      SolarSense
+    </div>
+    <p id="status"><b id="status_word">Connecting</b> <span id="status_text"></span></p>
+  </div>
+  <nav class="inner" id="nav">
+    <button data-tab="overview">Overview</button>
+    <button data-tab="cleaning">Cleaning</button>
+    <button data-tab="history">History</button>
+    <button data-tab="diagnosis">Diagnosis</button>
+    <button data-tab="experiments">Experiments</button>
+    <span id="indicator"></span>
+  </nav>
+</header>
+
+<main class="inner">
+  <div data-panel="overview" hidden>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Solar voltage</p>
+        <p class="big"><span id="hero_voltage">-</span><small>V</small></p>
+        <p id="hero_state" class="state">-</p>
+        <p class="sub"><span id="hero_pct">-</span> of rated voltage</p>
+      </div>
+      <svg id="hero_picture" class="scene" viewBox="0 0 400 300"></svg>
+    </section>
+    <div id="tiles" class="tiles"></div>
+    <div class="columns">
+      <section>
+        <h2>Solar</h2>
+        <table id="solar"></table>
+      </section>
+      <section>
+        <h2>Environment</h2>
+        <table id="environment"></table>
+      </section>
+    </div>
+  </div>
+
+  <div data-panel="cleaning" hidden>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Panel cleaning</p>
+        <p id="clean_label" class="verdict">-</p>
+        <p id="clean_note" class="tag" hidden></p>
+        <div class="score">
+          <span id="clean_score">-</span>
+          <div class="track"><div id="clean_bar"></div></div>
+          <small>Cleanliness score</small>
+        </div>
+        <p id="mud_warning" class="warning" hidden>High mud / cementing risk</p>
+        <p id="clean_summary" class="summary"></p>
+      </div>
+      <svg id="clean_picture" class="scene" viewBox="0 0 400 300"></svg>
+    </section>
+    <div class="columns">
+      <section>
+        <h2>Calibration</h2>
+        <label class="field">Rated peak voltage
+          <span><input id="rated_input" type="number" min="1" max="50" step="0.1"> V</span>
+        </label>
+      </section>
+      <section>
+        <h2>Test states</h2>
+        <div class="switch" id="mock_tabs">
+          <button data-value="live" class="on">Live</button>
+          <button data-value="clean">Clean</button>
+          <button data-value="dusty">Dusty</button>
+          <button data-value="dirty">Dirty</button>
+          <button data-value="mud">Mud risk</button>
+          <button data-value="unstable">Unstable</button>
+          <button data-value="night">Night</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div data-panel="history" hidden>
+    <section>
+      <div class="bar">
+        <div class="switch" id="metric_tabs">
+          <button data-value="voltage" class="on">Voltage</button>
+          <button data-value="temperature">Temperature</button>
+          <button data-value="humidity">Humidity</button>
+          <button data-value="pressure">Pressure</button>
+        </div>
+        <div class="switch" id="range_tabs">
+          <button data-value="day" class="on">24 h</button>
+          <button data-value="week">7 days</button>
+          <button data-value="month">30 days</button>
+        </div>
+        <a id="export" class="button" href="/api/export?range=day">Export CSV</a>
+      </div>
+      <svg id="chart" viewBox="0 0 800 260">
+        <defs>
+          <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="7"/>
+          </pattern>
+        </defs>
+        <g id="plot"></g>
+        <g id="cursor" hidden>
+          <line id="cursor_line" y1="25" y2="225"/>
+          <circle id="cursor_dot" r="5"/>
+          <text id="cursor_text" y="16"></text>
+        </g>
+      </svg>
+    </section>
+  </div>
+
+  <div data-panel="diagnosis" hidden>
+    <div class="columns">
+      <section>
+        <h2>Diagnosis</h2>
+        <p id="diag_status" class="verdict">-</p>
+        <p id="diag_summary" class="summary"></p>
+        <ul id="diag_notes"></ul>
+        <h3 id="causes_label" hidden>Possible causes</h3>
+        <ul id="diag_causes"></ul>
+      </section>
+      <section>
+        <h2>Alerts</h2>
+        <ul id="alerts"></ul>
+      </section>
+    </div>
+  </div>
+
+  <div data-panel="experiments" hidden>
+    <section>
+      <h2>Experiments</h2>
+      <form id="run_form">
+        <input name="name" placeholder="Run name" maxlength="70" required>
+        <select name="condition">
+          <option>Clean</option>
+          <option>Dusty</option>
+          <option>Cleaned</option>
+          <option>Shaded</option>
+          <option>Other</option>
+        </select>
+        <input name="notes" placeholder="Notes" maxlength="600">
+        <button class="primary">Start recording</button>
+      </form>
+      <p id="run_active" hidden><b class="rec">Recording</b> <span id="run_name"></span> since <span id="run_since"></span> <button id="finish" class="primary">Finish</button></p>
+      <p id="run_error" class="error"></p>
+      <table id="runs">
+        <thead>
+          <tr><th>Name</th><th>Condition</th><th>Started</th><th>Minutes</th><th>Samples</th><th>Avg V</th><th>Avg °C</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+</body>
+</html>
